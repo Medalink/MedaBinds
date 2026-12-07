@@ -12,6 +12,8 @@ MedaBinds.KeybindScanner = KeybindScanner
 -- Constants
 local NUM_ACTIONBAR_BUTTONS = 12
 local MAX_ACTION_SLOTS = 180
+local BOTTOMLEFT_PAGE = 6
+local BOTTOMRIGHT_PAGE = 5
 
 -- Cache tables
 local bindingCache = {}      -- Maps binding commands to key strings
@@ -44,8 +46,8 @@ local cachedState = {
 -- Binding patterns for different bars
 local BINDING_PATTERNS = {
     "ACTIONBUTTON",
-    "MULTIACTIONBAR1BUTTON", -- Bar 2 (or swapped in 11.0+)
-    "MULTIACTIONBAR2BUTTON", -- Bar 3 (or swapped in 11.0+)
+    "MULTIACTIONBAR1BUTTON",
+    "MULTIACTIONBAR2BUTTON",
     "MULTIACTIONBAR3BUTTON", -- Bar 4
     "MULTIACTIONBAR4BUTTON", -- Bar 5
     "MULTIACTIONBAR5BUTTON", -- Bar 6
@@ -106,12 +108,12 @@ end
 
 -- Update cached action bar state
 local function UpdateCachedState()
-    cachedState.page = GetActionBarPage and GetActionBarPage() or 1
-    cachedState.bonusOffset = GetBonusBarOffset and GetBonusBarOffset() or 0
+    cachedState.page = C_ActionBar.GetActionBarPage()
+    cachedState.bonusOffset = C_ActionBar.GetBonusBarOffset()
     cachedState.form = GetShapeshiftFormID and GetShapeshiftFormID() or 0
-    cachedState.hasOverride = HasOverrideActionBar and HasOverrideActionBar() or false
-    cachedState.hasVehicle = HasVehicleActionBar and HasVehicleActionBar() or false
-    cachedState.hasTemp = HasTempShapeshiftActionBar and HasTempShapeshiftActionBar() or false
+    cachedState.hasOverride = C_ActionBar.HasOverrideActionBar()
+    cachedState.hasVehicle = C_ActionBar.HasVehicleActionBar()
+    cachedState.hasTemp = C_ActionBar.HasTempShapeshiftActionBar()
 
     cachedState.hash = cachedState.page + (cachedState.bonusOffset * 100) + (cachedState.form * 10000)
     if cachedState.hasOverride then
@@ -200,9 +202,9 @@ local function CalculateActionSlot(buttonID, barType)
             page = 6 + cachedState.bonusOffset
         end
     elseif barType == "multibarbottomleft" then
-        page = LE_EXPANSION_LEVEL_CURRENT >= 11 and 5 or 6
+        page = BOTTOMLEFT_PAGE
     elseif barType == "multibarbottomright" then
-        page = LE_EXPANSION_LEVEL_CURRENT >= 11 and 6 or 5
+        page = BOTTOMRIGHT_PAGE
     elseif barType == "multibarright" then
         page = 3
     elseif barType == "multibarleft" then
@@ -244,8 +246,8 @@ local function BuildSlotToKeybindMap()
 
     -- Bar mappings (adjusted for expansion differences)
     local barMappings = {
-        { barType = "multibarbottomleft", pattern = LE_EXPANSION_LEVEL_CURRENT >= 11 and "MULTIACTIONBAR2BUTTON" or "MULTIACTIONBAR1BUTTON" },
-        { barType = "multibarbottomright", pattern = LE_EXPANSION_LEVEL_CURRENT >= 11 and "MULTIACTIONBAR1BUTTON" or "MULTIACTIONBAR2BUTTON" },
+        { barType = "multibarbottomleft", pattern = "MULTIACTIONBAR1BUTTON" },
+        { barType = "multibarbottomright", pattern = "MULTIACTIONBAR2BUTTON" },
         { barType = "multibarright", pattern = "MULTIACTIONBAR3BUTTON" },
         { barType = "multibarleft", pattern = "MULTIACTIONBAR4BUTTON" },
         { barType = "multibar5", pattern = "MULTIACTIONBAR5BUTTON" },
@@ -275,7 +277,7 @@ local function BuildSpellToSlotMap()
 
     MedaBinds:Debug("BuildSpellToSlotMap: Scanning all slots, preferring those with keybinds")
 
-    local currentPage = GetActionBarPage and GetActionBarPage() or 1
+    local currentPage = C_ActionBar.GetActionBarPage()
 
     -- Helper to check if we should use a new slot for a spell
     -- Priority: 1) slot with keybind, 2) current page, 3) first found
@@ -308,7 +310,7 @@ local function BuildSpellToSlotMap()
     for page = 1, 6 do
         for buttonNum = 1, NUM_ACTIONBAR_BUTTONS do
             local slot = buttonNum + ((page - 1) * NUM_ACTIONBAR_BUTTONS)
-            if HasAction(slot) then
+            if C_ActionBar.HasAction(slot) then
                 local actionType, id, subType = GetActionInfo(slot)
                 if actionType == "spell" and id then
                     if ShouldUseSlot(id, slot, page) then
@@ -337,7 +339,7 @@ local function BuildSpellToSlotMap()
     -- Scan remaining slots (skip 73-132 class bar range, handled separately if needed)
     for slot = 73, MAX_ACTION_SLOTS do
         if slot > 132 then  -- Skip class bar range 73-132
-            if HasAction(slot) then
+            if C_ActionBar.HasAction(slot) then
                 local actionType, id, subType = GetActionInfo(slot)
                 if actionType == "spell" and id then
                     if ShouldUseSlot(id, slot, nil) then
@@ -379,7 +381,7 @@ end
 local function BuildPagedKeybindMap()
     wipe(pagedSpellKeybinds)
 
-    local currentPage = GetActionBarPage and GetActionBarPage() or 1
+    local currentPage = C_ActionBar.GetActionBarPage()
     local options = MedaBinds.db and MedaBinds.db.options or {}
 
     MedaBinds:Debug("BuildPagedKeybindMap: currentPage =", currentPage, "showPagedKeybinds =", tostring(options.showPagedKeybinds))
@@ -425,7 +427,7 @@ local function BuildItemToSlotMap()
     wipe(itemToSlot)
 
     for slot = 1, MAX_ACTION_SLOTS do
-        if HasAction(slot) then
+        if C_ActionBar.HasAction(slot) then
             local actionType, id = GetActionInfo(slot)
             if actionType == "item" and id then
                 if not itemToSlot[id] then
@@ -625,7 +627,7 @@ function KeybindScanner:FullScan()
         -- Show paged keybinds (spells on non-current pages)
         MedaBinds:Debug("")
         MedaBinds:Debug("=== PAGED KEYBINDS ===")
-        local currentPage = GetActionBarPage and GetActionBarPage() or 1
+        local currentPage = C_ActionBar.GetActionBarPage()
         MedaBinds:Debug("Current page:", currentPage)
         local pagedCount = 0
         local sortedPaged = {}
@@ -671,7 +673,7 @@ function KeybindScanner:FullScan()
         MedaBinds:Debug("")
         MedaBinds:Debug("=== ALL OCCUPIED ACTION SLOTS ===")
         for slot = 1, MAX_ACTION_SLOTS do
-            if HasAction(slot) then
+            if C_ActionBar.HasAction(slot) then
                 local actionType, id, subType = GetActionInfo(slot)
                 local key = slotToKeybind[slot] or "NO KEY"
                 local content = ""
@@ -886,7 +888,7 @@ function KeybindScanner:GetBarInfoForSlot(slot)
 
     -- For main bar pages 1-6, show current vs other page info
     if page >= 1 and page <= 6 then
-        local currentPage = GetActionBarPage and GetActionBarPage() or 1
+        local currentPage = C_ActionBar.GetActionBarPage()
         if page == currentPage then
             barName = "Main Bar"
         else

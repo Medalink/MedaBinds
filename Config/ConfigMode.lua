@@ -212,12 +212,7 @@ local function DetectFrameInfo(frame)
     end
 
     -- Method 6: Check for aura info
-    if frame.auraInstanceID and C_UnitAuras then
-        local auraInfo = C_UnitAuras.GetAuraDataByAuraInstanceID("player", frame.auraInstanceID)
-        if auraInfo then
-            info.spellID = info.spellID or auraInfo.spellId
-        end
-    end
+    info.spellID = info.spellID or MedaBinds:GetAuraSpellID("player", frame.auraInstanceID)
 
     -- Method 8: Try to get texture
     local texture = nil

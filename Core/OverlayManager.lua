@@ -173,11 +173,8 @@ local function UpdateIconOverlay(icon, viewerName)
     end
 
     -- Method 8: auraInstanceID for buff frames
-    if not spellID and icon.auraInstanceID and C_UnitAuras then
-        local auraInfo = C_UnitAuras.GetAuraDataByAuraInstanceID("player", icon.auraInstanceID)
-        if auraInfo then
-            spellID = auraInfo.spellId
-        end
+    if not spellID then
+        spellID = MedaBinds:GetAuraSpellID("player", icon.auraInstanceID)
     end
 
     -- Method 9: Check icon texture to match equipped trinkets (fallback)
@@ -193,7 +190,7 @@ local function UpdateIconOverlay(icon, viewerName)
         elseif icon.icon and icon.icon.GetTexture and type(icon.icon.GetTexture) == "function" then
             iconTexture = icon.icon:GetTexture()
         end
-        if iconTexture then
+        if not MedaBinds:IsSecretValue(iconTexture) and iconTexture then
             -- Check if it matches equipped trinkets
             for slot = 13, 14 do
                 local equippedItemID = GetInventoryItemID("player", slot)
@@ -586,11 +583,8 @@ function OverlayManager:GetSpellInfoFromIcon(icon)
     end
 
     -- Try auraInstanceID for buff tracking frames
-    if not spellID and icon.auraInstanceID and C_UnitAuras then
-        local auraInfo = C_UnitAuras.GetAuraDataByAuraInstanceID("player", icon.auraInstanceID)
-        if auraInfo then
-            spellID = auraInfo.spellId
-        end
+    if not spellID then
+        spellID = MedaBinds:GetAuraSpellID("player", icon.auraInstanceID)
     end
 
     -- Try cached data from our overlay
@@ -615,7 +609,7 @@ function OverlayManager:GetSpellInfoFromIcon(icon)
         elseif icon.icon and icon.icon.GetTexture and type(icon.icon.GetTexture) == "function" then
             iconTexture = icon.icon:GetTexture()
         end
-        if iconTexture then
+        if not MedaBinds:IsSecretValue(iconTexture) and iconTexture then
             for slot = 13, 14 do
                 local equippedItemID = GetInventoryItemID("player", slot)
                 if equippedItemID then

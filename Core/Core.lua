@@ -8,7 +8,7 @@ local addonName, MedaBinds = ...
 _G.MedaBinds = MedaBinds
 
 -- Addon version
-MedaBinds.version = "1.0.4"
+MedaBinds.version = "1.0.5"
 local MedaUI = LibStub("MedaUI-2.0", true)
 local logger
 
@@ -199,6 +199,27 @@ end
 
 function MedaBinds:IsDebugModeEnabled()
     return self.debug == true
+end
+
+local issecretvalue = issecretvalue
+
+function MedaBinds:IsSecretValue(value)
+    return issecretvalue(value) == true
+end
+
+function MedaBinds:GetAuraSpellID(unit, auraInstanceID)
+    if issecretvalue(auraInstanceID) or type(auraInstanceID) ~= "number" then
+        return nil
+    end
+    local ok, auraInfo = pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, unit, auraInstanceID)
+    if not ok or issecretvalue(auraInfo) or type(auraInfo) ~= "table" then
+        return nil
+    end
+    local spellID = auraInfo.spellId
+    if issecretvalue(spellID) or type(spellID) ~= "number" then
+        return nil
+    end
+    return spellID
 end
 
 -- Get a style value (per-spell override or global default)
